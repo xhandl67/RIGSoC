@@ -15,7 +15,7 @@ module ibex_demo_system #(
   parameter int                 GpiWidth       = 1, //Davor 8 wegen routing reduziert
   parameter int                 GpoWidth       = 1, //Davor 8 wegen routing reduziert
   parameter int                 PwmWidth       = 0, //Davor 12 wegen routing reduziert
-  parameter int unsigned        ClockFrequency = 100000, //50_000_000 für arty ich will nehme 25MHz
+  parameter int unsigned        ClockFrequency = 1000000, //50_000_000 für arty ich will nehme 25MHz
   parameter int unsigned        BaudRate       = 9600, //Eigentlich 115200 wir probieren erstmal 19200
   parameter ibex_pkg::regfile_e RegFile        = ibex_pkg::RegFileFPGA,
   parameter                     SRAMInitFile   = ""

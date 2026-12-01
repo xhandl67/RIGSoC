@@ -223,6 +223,7 @@ module ibex_top import ibex_pkg::*; #(
       .d_i   (core_busy_d),
       .q_o   (core_busy_q)
     );
+    //Xaver debug_req_i gated clock oder so...
     assign clock_en = (core_busy_q != IbexMuBiOff) | debug_req_i | irq_pending | irq_nm_i;
   end else begin : g_clock_en_non_secure
     // For non secure Ibex only the bottom bit of core_busy_q is considered. Other FFs can be

@@ -1,0 +1,7 @@
+#JTAG (Debug)
+Pin_in "i_tck" Loc = "IO_SB_A5"; #Clock 2 
+Pin_in "i_tms" Loc = "IO_EB_B0"; 
+Pin_in "i_tdi" Loc = "IO_EA_B8";
+Pin_in "i_trstn" Loc = "IO_EB_A0"; 
+Pin_out "o_tdo" Loc = "IO_EA_A8";
+Pin_out "led" Loc = "IO_SB_B6";

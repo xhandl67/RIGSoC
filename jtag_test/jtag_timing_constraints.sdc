@@ -1,0 +1,1 @@
+create_clock -name jtag_clk_0 -period 10000 [get_ports i_tck]

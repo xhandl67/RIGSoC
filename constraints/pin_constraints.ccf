@@ -13,3 +13,10 @@ Pin_out "LED"  Loc = "IO_SB_B6";
 #UART:
 Pin_in "UART_RX" Loc = "IO_SA_A6";
 Pin_out "UART_TX" Loc = "IO_SA_B6";
+
+#JTAG (Debug)
+Pin_in "tck_i" Loc = "IO_SB_A6"; #Clock 2 
+Pin_in "tms_i" Loc = "IO_SA_B8"; 
+Pin_in "td_i" Loc = "IO_SA_B4";
+Pin_out "td_o" Loc = "IO_SA_A4";
+
