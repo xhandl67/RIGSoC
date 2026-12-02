@@ -241,7 +241,7 @@ module ibex_demo_system #(
   // Was commented out together with the debug-module block, which left
   // core_instr_gnt undriven: the first instruction fetch was never granted and
   // the core stalled at boot. Debug device is gone, so grant = RAM instr req.
-  assign core_instr_gnt = mem_instr_req | dbg_instr_req;
+  assign core_instr_gnt = mem_instr_req | (dbg_instr_req & ~device_req[DbgDev]);
 
   always @(posedge clk_sys_i or negedge rst_sys_ni) begin
     if (!rst_sys_ni) begin
@@ -513,7 +513,7 @@ module ibex_demo_system #(
 
       // Bus host (for system bus accesses, SBA).
       .host_req_o    (host_req[DbgHost]),
-      .host_add_o    (host_addr[DbgHost]),
+      .host_add_o    (host_addr[DbgHost]), 
       .host_we_o     (host_we[DbgHost]),
       .host_wdata_o  (host_wdata[DbgHost]),
       .host_be_o     (host_be[DbgHost]),
