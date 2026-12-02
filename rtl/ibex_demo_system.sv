@@ -241,7 +241,7 @@ module ibex_demo_system #(
   // Was commented out together with the debug-module block, which left
   // core_instr_gnt undriven: the first instruction fetch was never granted and
   // the core stalled at boot. Debug device is gone, so grant = RAM instr req.
-  assign core_instr_gnt = mem_instr_req;
+  assign core_instr_gnt = mem_instr_req | dbg_instr_req;
 
   always @(posedge clk_sys_i or negedge rst_sys_ni) begin
     if (!rst_sys_ni) begin
@@ -532,8 +532,8 @@ module ibex_demo_system #(
     assign ndmreset_req = 1'b0;
   end
   //Fügen wir hier ein 
-    assign dm_debug_req = 1'b0;
-    assign ndmreset_req = 1'b0;
+    //assign dm_debug_req = 1'b0;
+   // assign ndmreset_req = 1'b0;
   `ifdef VERILATOR
 
     export "DPI-C" function mhpmcounter_num;

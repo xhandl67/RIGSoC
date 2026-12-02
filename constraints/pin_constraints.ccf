@@ -15,8 +15,10 @@ Pin_in "UART_RX" Loc = "IO_SA_A6";
 Pin_out "UART_TX" Loc = "IO_SA_B6";
 
 #JTAG (Debug)
-Pin_in "tck_i" Loc = "IO_SB_A6"; #Clock 2 
-Pin_in "tms_i" Loc = "IO_SA_B8"; 
-Pin_in "td_i" Loc = "IO_SA_B4";
-Pin_out "td_o" Loc = "IO_SA_A4";
+Pin_in "tck_i" Loc = "IO_SB_A5"; #Clock 2 
+Pin_in "tms_i" Loc = "IO_EB_B0"; 
+Pin_in "td_i" Loc = "IO_EA_B8";
+Pin_in "trst_ni" Loc = "IO_EB_A0"; 
+Pin_out "td_o" Loc = "IO_EA_A8";
+
 

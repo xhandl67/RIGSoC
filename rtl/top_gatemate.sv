@@ -60,7 +60,7 @@ module top_gatemate #(
     .trst_ni(jtag_rst_n),
     .tms_i  (tms_i),
     .tck_i  (tck_i),
-    .td_i   (tms_i),
+    .td_i   (td_i),
     .td_o   (td_o)
   );
 

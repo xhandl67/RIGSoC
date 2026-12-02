@@ -4,9 +4,12 @@ module jtag_test (
     input i_tdi,
     input i_trstn,
     output logic o_tdo,
-    output logic led = 1'b0   // FIX: logic, damit es in always_ff getrieben werden kann
+    output logic led = 1'b0
 );
 parameter IDCODE_VALUE = 32'hDEADBEEF;
+localparam logic [4:0] ORDER_IDCODE = 5'h01;
+localparam logic [4:0] ORDER_BYPASS = 5'h1F;
+localparam logic [4:0] ORDER_DTMCS = 5'h10;
 typedef enum logic [3:0] {
     TEST_LOGIC_RESET = 4'd0,
     RUN_TEST_IDLE    = 4'd1,
@@ -26,10 +29,11 @@ typedef enum logic [3:0] {
     UPDATE_IR        = 4'd15
 } tap_state_t;
 tap_state_t curr_state = TEST_LOGIC_RESET;
-logic [4:0] r_ir_shift;//shift in
+logic [4:0] r_ir_shift;
 logic [4:0] r_ir;
 logic [31:0] r_dr;
-logic [31:0] r_dr_shift; //shift out
+logic [31:0] r_dr_shift; 
+logic r_bypass = 1'b0;
 always_ff @(posedge i_tck)begin
     led <= 1'b1;
 end
@@ -40,14 +44,13 @@ always_ff @(posedge i_tck)begin
     r_ir <= 5'b00001;
     r_dr_shift <= 32'd0;
     r_dr <= 32'd0;
+    r_bypass <= 1'b0;  
    end
    else begin 
     case(curr_state) 
-    //in diesem zustand wird r_ir auf 00001 resetted und wir warten auf i_tms = 1 
         TEST_LOGIC_RESET:begin
             r_ir_shift <= 5'b00001;
             r_ir <= 5'b00001;
-            // FIX: bei TMS=1 im Reset bleiben, bei TMS=0 weiter (war vertauscht)
             if(i_tms)begin
                 curr_state <= TEST_LOGIC_RESET;
             end
@@ -56,7 +59,6 @@ always_ff @(posedge i_tck)begin
             end
         end
         RUN_TEST_IDLE:begin
-            //zwischen warte zustand in dem nichts passiert
            if(i_tms)begin
             curr_state <= SELECT_DR_SCAN; 
            end
@@ -64,19 +66,22 @@ always_ff @(posedge i_tck)begin
             curr_state <= RUN_TEST_IDLE;
            end
         end
-        //entscheide ob derzeitiges data register benutzt wird oder neue instruktion kommt
         SELECT_DR_SCAN:begin
             if(i_tms)begin
-                //neue instruktion 
                 curr_state <= SELECT_IR_SCAN;
             end
             else begin
                 curr_state <= CAPTURE_DR;
             end
         end
-        CAPTURE_DR:begin   // FIX: Tippfehler CAPUTRE_DR
-            //hier werden data werte in das data shift register geladen um sie dann zum computer zu senden
-            r_dr_shift <= IDCODE_VALUE;
+        CAPTURE_DR:begin
+
+            if(r_ir == ORDER_IDCODE)begin
+                r_dr_shift <= IDCODE_VALUE;
+            end
+            else begin  
+                r_bypass <= 1'b0;
+            end
             if(i_tms)begin
                 curr_state <= EXIT1_DR;
             end
@@ -93,8 +98,7 @@ always_ff @(posedge i_tck)begin
             end
         end
         CAPTURE_IR:begin
-            //für value in r_ir_shift also das jtag instruction shift register
-            r_ir_shift <= 5'b00001;   // FIX: ins Shift-Register laden, nicht in r_ir
+            r_ir_shift <= 5'b00001;
             if(i_tms)begin
                 curr_state <= EXIT1_IR;
             end
@@ -103,8 +107,7 @@ always_ff @(posedge i_tck)begin
             end
         end
         SHIFT_IR:begin
-            //lade neue daten in r_ir_shift
-            r_ir_shift <= {i_tdi,r_ir_shift[4:1]};   // FIX: LSB-first, neues Bit oben rein
+            r_ir_shift <= {i_tdi,r_ir_shift[4:1]};
             if(i_tms)begin
                 curr_state <= EXIT1_IR;
             end
@@ -113,8 +116,12 @@ always_ff @(posedge i_tck)begin
             end
         end
         SHIFT_DR:begin
-            //lade neue daten in r_dr_shift
-            r_dr_shift <= {i_tdi,r_dr_shift[31:1]};  // FIX: LSB-first, neues Bit oben rein
+            if(r_ir == ORDER_IDCODE)begin
+                r_dr_shift <= {i_tdi,r_dr_shift[31:1]};
+            end
+            else begin  
+                r_bypass <= i_tdi;   
+            end
             if(i_tms)begin
                 curr_state <= EXIT1_DR;
             end
@@ -124,7 +131,6 @@ always_ff @(posedge i_tck)begin
         end
         EXIT1_IR:begin
             if(i_tms)begin
-                //neuen wert von r_ir_shift in richtiges ir laden
                 curr_state <= UPDATE_IR;
             end
             else begin
@@ -133,7 +139,6 @@ always_ff @(posedge i_tck)begin
         end
         EXIT1_DR:begin
             if(i_tms)begin
-                //neuen wert von r_dr_shift in richtiges dr laden   // FIX: Kommentar
                 curr_state <= UPDATE_DR;
             end
             else begin
@@ -142,12 +147,10 @@ always_ff @(posedge i_tck)begin
         end
         UPDATE_IR:begin
             r_ir <= r_ir_shift;
-            // FIX: TMS=1 -> SELECT_DR_SCAN, sonst RUN_TEST_IDLE
             curr_state <= i_tms ? SELECT_DR_SCAN : RUN_TEST_IDLE;
         end
         UPDATE_DR:begin
             r_dr <= r_dr_shift;
-            // FIX: TMS=1 -> SELECT_DR_SCAN, sonst RUN_TEST_IDLE
             curr_state <= i_tms ? SELECT_DR_SCAN : RUN_TEST_IDLE;
         end
         PAUSE_DR:begin
@@ -182,20 +185,25 @@ always_ff @(posedge i_tck)begin
                 curr_state <= SHIFT_DR;
             end
         end
-        // FIX: zweite SHIFT_DR/SHIFT_IR-Blöcke gelöscht (Duplikate, falsche Shift-Richtung)
 //librelane
     endcase
    end
 end
 
-// FIX: TDO fehlte komplett. Wird auf der fallenden Flanke aktualisiert.
 always_ff @(negedge i_tck)begin
     if(!i_trstn)begin
         o_tdo <= 1'b0;
     end
     else begin
         case(curr_state)
-            SHIFT_DR: o_tdo <= r_dr_shift[0];
+            SHIFT_DR:begin
+                if(r_ir == ORDER_IDCODE)begin   
+                    o_tdo <= r_dr_shift[0];
+                end
+                else begin   
+                    o_tdo <= r_bypass;
+                end
+            end
             SHIFT_IR: o_tdo <= r_ir_shift[0];
             default:  o_tdo <= 1'b0;
         endcase
