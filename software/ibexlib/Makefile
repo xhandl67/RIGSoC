@@ -1,7 +1,9 @@
 COMPILER_CPP = riscv64-unknown-elf-g++
 COMPILER_C = riscv64-unknown-elf-gcc
+ASSEMBLER = riscv64-unknown-elf-as
 OBJCOPYTOOL = riscv64-unknown-elf-objcopy
 FLAGS = -march=rv32imc_zicsr_zifencei -mabi=ilp32 -nostdlib -Wall -Wextra
+FLAGS_ASSEMBLER = -march=rv32imc_zicsr_zifencei -mabi=ilp32 -Wall -Wextra
 #FLAGS = -march=rv32ifdc_zicsr_zifencei -mabi=ilp32d -nostdlib -Wall -Wextra
 LINKER = link_c.ld
 all: firmware.bin
@@ -26,6 +28,10 @@ timer.o: timer.c
 	$(COMPILER_C) $(FLAGS) -c timer.c -o timer.o
 clean:
 	rm -f *.o *.elf *.map *.hex *.bin
+
+debug_test:
+	$(ASSEMBLER) -march=rv32imc -mabi=ilp32 debug_example.S -o debug_example.o 
+	$(OBJCOPYTOOL) -O binary -j .text debug_example.o debug_example.bin
 
 test:
 	$(COMPILER_CPP) $(FLAGS) -c test.cpp -o test.o 
